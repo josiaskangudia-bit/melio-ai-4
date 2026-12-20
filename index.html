@@ -1,424 +1,402 @@
-<!DOCTYPE html><html lang="fr">
+<!DOCTYPE html>
+<html lang="fr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#101827">
-<title>MELIO AI 4.0</title><style>
-* { box-sizing: border-box; }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MELIO — Intelligence Artificielle</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #6366f1;
+      --border: #334155;
+    }
+    body.light {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-2: #4f46e5;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; }
 
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #101827;
-  color: #f9fafb;
-  min-height: 100vh;
-}
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 18px; background: var(--surface); border-bottom: 1px solid var(--border);
+      gap: 10px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-weight: 800; color: #fff;
+    }
+    .brand h1 { font-size: 1.15rem; }
+    .brand small { color: var(--muted); font-size: 0.75rem; display: block; }
+    .header-right { display: flex; align-items: center; gap: 12px; }
+    #clock { font-size: 0.8rem; color: var(--muted); text-align: right; }
 
-header {
-  padding: 15px;
-  background: #151f30;
-  border-bottom: 1px solid #29364a;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
+    button {
+      cursor: pointer; border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); border-radius: 8px; padding: 8px 12px; font-size: 0.9rem;
+    }
+    button:hover { opacity: 0.9; }
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: none; color: #fff; font-weight: 600;
+    }
+    button.listening { background: #ef4444; color: #fff; border-color: #ef4444; }
 
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
+    main { flex: 1; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 14px; max-width: 900px; width: 100%; margin: 0 auto; }
 
-.logo {
-  width: 45px;
-  height: 45px;
-  border-radius: 14px;
-  background: #10a37f;
-  display: grid;
-  place-items: center;
-  font-size: 25px;
-}
+    .welcome { text-align: center; margin: auto 0; padding: 20px; }
+    .welcome h2 { font-size: 1.8rem; margin-bottom: 8px; }
+    .welcome p { color: var(--muted); margin-bottom: 20px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+    .chip {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
+      padding: 8px 14px; font-size: 0.85rem; text-align: left;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
 
-.brand h2 {
-  margin: 0;
-  font-size: 21px;
-}
+    .msg { max-width: 85%; padding: 12px 15px; border-radius: 14px; line-height: 1.5; white-space: pre-wrap; }
+    .msg.user { align-self: flex-end; background: var(--accent-2); color: #fff; }
+    .msg.bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); }
+    .msg-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .msg-actions button { padding: 4px 10px; font-size: 0.78rem; }
 
-.brand small { color: #9ca3af; }
+    .suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-self: flex-start; max-width: 90%; }
 
-.header-right {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
+    footer {
+      background: var(--surface); border-top: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+    .composer { display: flex; gap: 8px; max-width: 900px; margin: 0 auto; }
+    .composer input {
+      flex: 1; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 0.95rem;
+    }
+    .credit { text-align: center; font-size: 0.75rem; color: var(--muted); margin-top: 8px; }
 
-.settings {
-  background: #202d40;
-  border: 1px solid #40506a;
-  color: white;
-  padding: 9px;
-  border-radius: 10px;
-}
-
-.settings select {
-  display: block;
-  margin-top: 5px;
-  background: #101827;
-  color: white;
-  border: 1px solid #40506a;
-  padding: 8px;
-  border-radius: 7px;
-  max-width: 145px;
-}
-
-.clock {
-  text-align: right;
-  font-size: 12px;
-  color: #d1d5db;
-  line-height: 1.7;
-}
-
-main {
-  max-width: 850px;
-  margin: auto;
-  padding: 25px 17px 115px;
-}
-
-.welcome {
-  text-align: center;
-  padding: 45px 10px 30px;
-}
-
-.welcome h1 {
-  font-size: 30px;
-  margin-bottom: 12px;
-}
-
-.welcome p {
-  color: #aeb9c9;
-  line-height: 1.6;
-}
-
-.cards {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-  margin-top: 28px;
-}
-
-.card {
-  background: #1d293b;
-  border: 1px solid #334155;
-  padding: 17px;
-  border-radius: 14px;
-  color: white;
-  text-align: left;
-  cursor: pointer;
-}
-
-.card strong {
-  display: block;
-  margin-bottom: 7px;
-}
-
-.card span {
-  color: #aeb9c9;
-  font-size: 13px;
-}
-
-#messages {
-  display: flex;
-  flex-direction: column;
-  gap: 17px;
-  margin-top: 25px;
-}
-
-.message {
-  padding: 15px 17px;
-  border-radius: 16px;
-  line-height: 1.7;
-  max-width: 95%;
-  overflow-wrap: anywhere;
-}
-
-.user {
-  background: #087c63;
-  align-self: flex-end;
-}
-
-.bot {
-  background: #202d40;
-  align-self: flex-start;
-}
-
-.bot pre {
-  background: #111827;
-  padding: 12px;
-  border-radius: 9px;
-  overflow-x: auto;
-}
-
-#status {
-  text-align: center;
-  color: #9ca3af;
-  font-size: 13px;
-  margin: 12px;
-}
-
-.input-area {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: #101827;
-  padding: 12px;
-  display: flex;
-  justify-content: center;
-  gap: 9px;
-  border-top: 1px solid #29364a;
-}
-
-.input-area input {
-  width: 100%;
-  max-width: 680px;
-  min-width: 0;
-  padding: 15px;
-  border-radius: 13px;
-  border: 1px solid #40506a;
-  background: #202d40;
-  color: white;
-  font-size: 16px;
-}
-
-button.send {
-  background: #10a37f;
-  border: none;
-  color: white;
-  padding: 13px 18px;
-  border-radius: 12px;
-  font-weight: bold;
-}
-
-button:disabled { opacity: .5; }
-
-@media(max-width: 500px) {
-  .welcome h1 { font-size: 26px; }
-  .cards { grid-template-columns: 1fr; }
-}
-</style></head><body><header>
-  <div class="brand">
-    <div class="logo">✦</div>
-    <div>
-      <h2>MELIO AI</h2>
-      <small>Version 4.0.0</small>
+    /* Modal Paramètres */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; }
+    .field select, .field input[type="range"] {
+      padding: 8px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text);
+    }
+    .row { display: flex; justify-content: space-between; align-items: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">M</div>
+      <div>
+        <h1>MELIO</h1>
+        <small>Assistant IA • Créé par Josias Mukendi</small>
+      </div>
     </div>
-  </div>  <div class="header-right">
-    <div class="settings">
-      ⚙️ Langue
-      <select id="language">
-        <option value="fr">🇫🇷 Français</option>
-        <option value="en">🇬🇧 English</option>
-        <option value="es">🇪🇸 Español</option>
-        <option value="pt">🇵🇹 Português</option>
-        <option value="ar">🇸🇦 العربية</option>
-        <option value="de">🇩🇪 Deutsch</option>
-        <option value="zh">🇨🇳 中文</option>
-        <option value="ja">🇯🇵 日本語</option>
-        <option value="it">🇮🇹 Italiano</option>
-        <option value="ru">🇷🇺 Русский</option>
-      </select>
-    </div><div class="clock">
-  <div id="heure">--:--:--</div>
-  <div id="date">Chargement...</div>
-</div>
+    <div class="header-right">
+      <div id="clock"></div>
+      <button id="openSettings">⚙️ Paramètres</button>
+    </div>
+  </header>
 
+  <main id="chat">
+    <section class="welcome" id="welcome">
+      <h2>Bonjour, je suis MELIO 👋</h2>
+      <p>Pose-moi une question en sciences, maths, électronique, programmation ou culture générale.</p>
+      <div class="chips">
+        <button class="chip" data-q="Explique-moi la loi d'Ohm étape par étape avec un exemple simple.">⚡ Loi d'Ohm expliquée</button>
+        <button class="chip" data-q="Comment résoudre une équation du second degré ?">📐 Équation du 2nd degré</button>
+        <button class="chip" data-q="Écris un petit programme JavaScript pour calculer une moyenne.">💻 Programme JavaScript</button>
+        <button class="chip" data-q="Donne-moi un résumé clair du système solaire.">🌍 Le système solaire</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <form class="composer" id="form">
+      <button type="button" id="micBtn" title="Parler à MELIO">🎤</button>
+      <input id="input" type="text" placeholder="Écris ou dicte ton message à MELIO..." autocomplete="off" />
+      <button type="submit" class="primary">Envoyer</button>
+    </form>
+    <div class="credit">MELIO — Intelligence Artificielle créée par <strong>Josias Mukendi</strong></div>
+  </footer>
+
+  <!-- Fenêtre des paramètres -->
+  <div class="modal-bg" id="settingsModal">
+    <div class="modal">
+      <div class="row">
+        <h3>⚙️ Paramètres de MELIO</h3>
+        <button id="closeSettings">✕</button>
+      </div>
+
+      <div class="field">
+        <label for="langSelect">Langue de réponse</label>
+        <select id="langSelect">
+          <option value="fr">Français</option>
+          <option value="en">Anglais</option>
+          <option value="es">Espagnol</option>
+          <option value="pt">Portugais</option>
+          <option value="ar">Arabe</option>
+          <option value="de">Allemand</option>
+          <option value="zh">Chinois</option>
+          <option value="ja">Japonais</option>
+          <option value="it">Italien</option>
+          <option value="ru">Russe</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="detailSelect">Style des réponses</label>
+        <select id="detailSelect">
+          <option value="detaille">Détaillé et précis</option>
+          <option value="concis">Concis et rapide</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <label for="autoVoice">Lire les réponses à voix haute</label>
+        <input id="autoVoice" type="checkbox" />
+      </div>
+
+      <div class="field">
+        <label for="voiceRate">Vitesse de la voix : <span id="rateVal">1.0</span>x</label>
+        <input id="voiceRate" type="range" min="0.7" max="1.5" step="0.1" value="1" />
+      </div>
+
+      <div class="row">
+        <label for="themeToggle">Thème clair</label>
+        <input id="themeToggle" type="checkbox" />
+      </div>
+
+      <button id="clearChat">🗑️ Effacer la conversation</button>
+    </div>
   </div>
-</header><main><section class="welcome" id="welcome">
-  <h1>Bonjour ! 👋</h1>
-  <p>
-    Je suis MELIO, ton assistant intelligent.<br>
-    Comment puis-je t'aider aujourd'hui ?
-  </p>  <div class="cards">
-    <button class="card" onclick="proposer('Aide-moi à faire mes devoirs.')">
-      <strong>📚 Études</strong>
-      <span>Comprendre et apprendre.</span>
-    </button><button class="card" onclick="proposer('Explique-moi une notion scientifique.')">
-  <strong>🔬 Sciences</strong>
-  <span>Mathématiques et physique.</span>
-</button>
 
-<button class="card" onclick="proposer('Aide-moi à programmer un projet.')">
-  <strong>💻 Programmation</strong>
-  <span>Créer et apprendre à coder.</span>
-</button>
+  <script>
+    // Remplace cette URL par l'URL exacte de ton Cloudflare Worker
+    const WORKER_URL = "https://TON-WORKER.workers.dev";
 
-<button class="card" onclick="proposer('Raconte-moi une énigme difficile.')">
-  <strong>🧩 Énigmes</strong>
-  <span>Tester mon intelligence.</span>
-</button>
+    const chatEl = document.getElementById("chat");
+    const welcomeEl = document.getElementById("welcome");
+    const form = document.getElementById("form");
+    const input = document.getElementById("input");
+    const micBtn = document.getElementById("micBtn");
+    const clockEl = document.getElementById("clock");
 
-  </div>
-</section><div id="messages"></div>
-<div id="status">MELIO est prêt à discuter.</div></main><div class="input-area">
-  <input id="question"
-    placeholder="Écris ton message à MELIO..."
-    autocomplete="off">  <button class="send" id="sendButton" onclick="envoyer()">
-    Envoyer
-  </button>
-</div><script>
-const WORKER_URL =
-"https://melio-ai-new.josiaskangudia.workers.dev/";
+    // Paramètres sauvegardés dans localStorage
+    const settings = JSON.parse(localStorage.getItem("melio_settings") || "{}");
+    const langSelect = document.getElementById("langSelect");
+    const detailSelect = document.getElementById("detailSelect");
+    const autoVoice = document.getElementById("autoVoice");
+    const voiceRate = document.getElementById("voiceRate");
+    const rateVal = document.getElementById("rateVal");
+    const themeToggle = document.getElementById("themeToggle");
 
-const input = document.getElementById("question");
-const messages = document.getElementById("messages");
-const status = document.getElementById("status");
-const button = document.getElementById("sendButton");
-const languageSelect = document.getElementById("language");
+    langSelect.value = settings.language || "fr";
+    detailSelect.value = settings.detailMode || "detaille";
+    autoVoice.checked = !!settings.autoVoice;
+    voiceRate.value = settings.voiceRate || 1;
+    rateVal.textContent = Number(voiceRate.value).toFixed(1);
+    themeToggle.checked = !!settings.lightTheme;
+    if (themeToggle.checked) document.body.classList.add("light");
 
-const savedLanguage = localStorage.getItem("melio_language");
+    function saveSettings() {
+      localStorage.setItem("melio_settings", JSON.stringify({
+        language: langSelect.value,
+        detailMode: detailSelect.value,
+        autoVoice: autoVoice.checked,
+        voiceRate: Number(voiceRate.value),
+        lightTheme: themeToggle.checked
+      }));
+    }
 
-if (savedLanguage && languageSelect.querySelector(
-  'option[value="' + savedLanguage + '"]'
-)) {
-  languageSelect.value = savedLanguage;
-}
-
-languageSelect.addEventListener("change", function() {
-  localStorage.setItem("melio_language", this.value);
-  status.textContent = "Langue sélectionnée : " +
-    this.options[this.selectedIndex].text;
-});
-
-function actualiserHorloge() {
-  const now = new Date();
-
-  document.getElementById("heure").textContent =
-    now.toLocaleTimeString("fr-FR");
-
-  document.getElementById("date").textContent =
-    now.toLocaleDateString("fr-FR", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric"
+    [langSelect, detailSelect, autoVoice, voiceRate, themeToggle].forEach((el) => {
+      el.addEventListener("change", () => {
+        rateVal.textContent = Number(voiceRate.value).toFixed(1);
+        document.body.classList.toggle("light", themeToggle.checked);
+        saveSettings();
+      });
     });
-}
 
-actualiserHorloge();
-setInterval(actualiserHorloge, 1000);
+    // Horloge en direct
+    function getNowInfo() {
+      const now = new Date();
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const date = now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+      const heure = now.toLocaleTimeString("fr-FR");
+      return { date, heure, fuseau: tz };
+    }
+    function updateClock() {
+      const { date, heure, fuseau } = getNowInfo();
+      clockEl.innerHTML = `${date}<br><strong>${heure}</strong> (${fuseau})`;
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
 
-function proposer(texte) {
-  input.value = texte;
-  input.focus();
-}
+    // Ouverture / fermeture des paramètres
+    const modal = document.getElementById("settingsModal");
+    document.getElementById("openSettings").onclick = () => modal.classList.add("open");
+    document.getElementById("closeSettings").onclick = () => modal.classList.remove("open");
+    modal.onclick = (e) => { if (e.target === modal) modal.classList.remove("open"); };
 
-function nettoyerTexte(texte) {
-  const zone = document.createElement("div");
-  zone.textContent = texte;
+    let history = [];
 
-  let html = zone.innerHTML;
+    document.getElementById("clearChat").onclick = () => {
+      history = [];
+      chatEl.innerHTML = "";
+      chatEl.appendChild(welcomeEl);
+      welcomeEl.style.display = "block";
+      modal.classList.remove("open");
+    };
 
-  html = html.replace(/```([\s\S]*?)```/g,
-    "<pre><code>$1</code></pre>");html = html.replace(/^### (.$)/gm, "<h3>$1</h3>");
-html = html.replace(/^## (.$)/gm, "<h2>$1</h2>");
-html = html.replace(/**(.?)**/g, "<strong>$1</strong>");
-html = html.replace(/*(.?)*/g, "<em>$1</em>");
-html = html.replace(/"([^"]+)`/g, "<code>$1</code>");
-html = html.replace(/\n/g, "<br>");
+    // Propositions initiales
+    document.querySelectorAll(".chip[data-q]").forEach((btn) => {
+      btn.addEventListener("click", () => sendMessage(btn.dataset.q));
+    });
 
-return html;
-}
+    // Synthèse vocale (lecture des réponses)
+    function speakText(text) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = langSelect.value;
+      utter.rate = Number(voiceRate.value);
+      window.speechSynthesis.speak(utter);
+    }
 
-function afficher(texte, classe) {
-const div = document.createElement("div");
-div.className = "message " + classe;
+    // Reconnaissance vocale (micro)
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition();
+      recognition.interimResults = false;
 
-if (classe === "bot") {
-div.innerHTML = nettoyerTexte(texte);
-} else {
-div.textContent = texte;
-}
+      micBtn.addEventListener("click", () => {
+        recognition.lang = langSelect.value;
+        micBtn.classList.add("listening");
+        recognition.start();
+      });
 
-messages.appendChild(div);
-window.scrollTo(0, document.body.scrollHeight);
+      recognition.onresult = (event) => {
+        input.value = event.results[0][0].transcript;
+        micBtn.classList.remove("listening");
+      };
+      recognition.onerror = () => micBtn.classList.remove("listening");
+      recognition.onend = () => micBtn.classList.remove("listening");
+    } else {
+      micBtn.disabled = true;
+      micBtn.title = "Reconnaissance vocale non supportée par ce navigateur";
+    }
 
-return div;
-}
+    function addMessage(text, sender, suggestions = []) {
+      welcomeEl.style.display = "none";
+      const div = document.createElement("div");
+      div.className = `msg ${sender}`;
+      div.textContent = text;
 
-async function envoyer() {
-const texte = input.value.trim();
+      if (sender === "bot") {
+        const actions = document.createElement("div");
+        actions.className = "msg-actions";
 
-if (!texte || button.disabled) return;
+        const listenBtn = document.createElement("button");
+        listenBtn.textContent = "🔊 Écouter";
+        listenBtn.onclick = () => speakText(text);
 
-document.getElementById("welcome").style.display = "none";
+        const stopBtn = document.createElement("button");
+        stopBtn.textContent = "⏹ Stop";
+        stopBtn.onclick = () => window.speechSynthesis && window.speechSynthesis.cancel();
 
-afficher(texte, "user");
-input.value = "";
+        actions.append(listenBtn, stopBtn);
+        div.appendChild(actions);
+      }
 
-button.disabled = true;
-status.textContent = "MELIO réfléchit...";
+      chatEl.appendChild(div);
 
-const reponse = afficher("Connexion à MELIO...", "bot");
-const now = new Date();
+      if (suggestions.length > 0) {
+        const sugBox = document.createElement("div");
+        sugBox.className = "suggestions";
+        suggestions.forEach((s) => {
+          const btn = document.createElement("button");
+          btn.className = "chip";
+          btn.textContent = "💡 " + s;
+          btn.onclick = () => sendMessage(s);
+          sugBox.appendChild(btn);
+        });
+        chatEl.appendChild(sugBox);
+      }
 
-const controller = new AbortController();
-const timeout = setTimeout(() => controller.abort(), 90000);
+      chatEl.scrollTop = chatEl.scrollHeight;
+      return div;
+    }
 
-try {
-const resultat = await fetch(WORKER_URL, {
-method: "POST",
-headers: {
-"Content-Type": "application/json"
-},
-body: JSON.stringify({
-message: texte,
-language: languageSelect.value,
-date: now.toLocaleDateString("fr-FR"),
-heure: now.toLocaleTimeString("fr-FR"),
-fuseau: Intl.DateTimeFormat().resolvedOptions().timeZone
-}),
-signal: controller.signal
-});
+    async function sendMessage(text) {
+      const clean = text.trim();
+      if (!clean) return;
+      input.value = "";
+      addMessage(clean, "user");
+      const loading = addMessage("MELIO réfléchit...", "bot");
 
-const donnees = await resultat.json();
+      const { date, heure, fuseau } = getNowInfo();
 
-if (!resultat.ok) {
-  throw new Error(donnees.error || "Erreur du serveur.");
-}
+      try {
+        const res = await fetch(WORKER_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: clean,
+            language: langSelect.value,
+            detailMode: detailSelect.value,
+            date,
+            heure,
+            fuseau,
+            history
+          })
+        });
 
-if (
-  typeof donnees.response !== "string" ||
-  !donnees.response.trim()
-) {
-  throw new Error("Réponse vide du modèle.");
-}
+        const data = await res.json();
+        loading.remove();
 
-reponse.innerHTML = nettoyerTexte(donnees.response);
-status.textContent = "MELIO est prêt.";
+        if (!res.ok) {
+          addMessage("Erreur : " + (data.error || "Impossible de répondre."), "bot");
+          return;
+        }
 
-} catch (erreur) {
-if (erreur.name === "AbortError") {
-reponse.textContent = "Le délai de réponse est dépassé. Réessaie.";
-} else {
-reponse.textContent = "Erreur : " + erreur.message;
-}
+        const reply = data.response || "Aucune réponse reçue.";
+        addMessage(reply, "bot", data.suggestions || []);
 
-status.textContent = "Problème de connexion.";
-console.error("Erreur MELIO :", erreur);
+        history.push({ role: "user", content: clean });
+        history.push({ role: "assistant", content: reply });
 
-} finally {
-clearTimeout(timeout);
-button.disabled = false;
-input.focus();
-}
-}
+        if (autoVoice.checked) speakText(reply);
+      } catch (err) {
+        loading.remove();
+        addMessage("Impossible de contacter le serveur MELIO. Vérifie l'URL du Worker.", "bot");
+      }
+    }
 
-input.addEventListener("keydown", function(event) {
-if (event.key === "Enter") envoyer();
-});
-</script>
-
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendMessage(input.value);
+    });
+  </script>
 </body>
 </html>
