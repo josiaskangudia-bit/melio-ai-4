@@ -56,6 +56,7 @@
       border: none; color: #fff; font-weight: 600;
     }
     button.listening { background: #ef4444; color: #fff; border-color: #ef4444; }
+    button.icon-btn { padding: 8px 10px; font-size: 0.95rem; }
 
     main { flex: 1; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 14px; max-width: 900px; width: 100%; margin: 0 auto; }
 
@@ -72,6 +73,13 @@
     .msg { max-width: 88%; padding: 14px 16px; border-radius: 14px; line-height: 1.6; word-wrap: break-word; }
     .msg.user { align-self: flex-end; background: var(--accent-2); color: #fff; white-space: pre-wrap; }
     .msg.bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); }
+
+    .msg-media { margin-top: 8px; }
+    .msg-media img { max-width: 240px; max-height: 240px; border-radius: 10px; display: block; border: 1px solid rgba(255,255,255,0.2); }
+    .file-badge {
+      display: inline-block; margin-top: 8px; padding: 6px 10px; border-radius: 8px;
+      background: rgba(0,0,0,0.2); font-size: 0.82rem;
+    }
 
     .msg-body h2, .msg-body h3, .msg-body h4 { margin: 12px 0 6px; line-height: 1.3; }
     .msg-body h2:first-child, .msg-body h3:first-child, .msg-body p:first-child { margin-top: 0; }
@@ -100,9 +108,20 @@
       background: var(--surface); border-top: 1px solid var(--border);
       padding: 12px 16px;
     }
-    .composer { display: flex; gap: 8px; max-width: 900px; margin: 0 auto; }
-    .composer input {
-      flex: 1; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border);
+    .footer-inner { max-width: 900px; margin: 0 auto; }
+    .attachment-preview {
+      display: none; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 12px; margin-bottom: 8px; border-radius: 10px;
+      background: var(--bg); border: 1px solid var(--border); font-size: 0.85rem;
+    }
+    .attachment-preview.active { display: flex; }
+    .attachment-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .attachment-left img { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; }
+    .attachment-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .composer { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .composer input[type="text"] {
+      flex: 1; min-width: 150px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border);
       background: var(--bg); color: var(--text); font-size: 0.95rem;
     }
     .credit { text-align: center; font-size: 0.75rem; color: var(--muted); margin-top: 8px; }
@@ -143,7 +162,7 @@
   <main id="chat">
     <section class="welcome" id="welcome">
       <h2>Bonjour, je suis MELIO 👋</h2>
-      <p>Pose-moi une question en sciences, maths, électronique, programmation ou culture générale.</p>
+      <p>Pose-moi une question, prends une photo ou joins un fichier en sciences, maths, électronique, programmation ou culture générale.</p>
       <div class="chips">
         <button class="chip" data-q="Explique-moi la loi d'Ohm étape par étape avec un exemple simple.">⚡ Loi d'Ohm expliquée</button>
         <button class="chip" data-q="Comment résoudre une équation du second degré ?">📐 Équation du 2nd degré</button>
@@ -154,12 +173,27 @@
   </main>
 
   <footer>
-    <form class="composer" id="form">
-      <button type="button" id="micBtn" title="Parler à MELIO">🎤</button>
-      <input id="input" type="text" placeholder="Écris ou dicte ton message à MELIO..." autocomplete="off" />
-      <button type="submit" class="primary">Envoyer</button>
-    </form>
-    <div class="credit">MELIO — Intelligence Artificielle créée par <strong>Josias Mukendi</strong></div>
+    <div class="footer-inner">
+      <div class="attachment-preview" id="attachmentPreview">
+        <div class="attachment-left" id="attachmentInfo"></div>
+        <button type="button" id="removeAttachment">✕ Retirer</button>
+      </div>
+
+      <form class="composer" id="form">
+        <button type="button" id="cameraBtn" class="icon-btn" title="Prendre une photo avec la caméra">📷</button>
+        <button type="button" id="photoBtn" class="icon-btn" title="Choisir une photo">🖼️</button>
+        <button type="button" id="fileBtn" class="icon-btn" title="Joindre un fichier">📎</button>
+        <button type="button" id="micBtn" class="icon-btn" title="Parler à MELIO">🎤</button>
+
+        <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden />
+        <input id="photoInput" type="file" accept="image/*" hidden />
+        <input id="fileInput" type="file" accept=".txt,.md,.csv,.json,.js,.py,.html,.css,.xml,.log" hidden />
+
+        <input id="input" type="text" placeholder="Écris, dicte ou joins un média pour MELIO..." autocomplete="off" />
+        <button type="submit" class="primary">Envoyer</button>
+      </form>
+      <div class="credit">MELIO — Intelligence Artificielle créée par <strong>Josias Mukendi</strong></div>
+    </div>
   </footer>
 
   <!-- Fenêtre des paramètres -->
@@ -215,13 +249,25 @@
 
   <script>
     const WORKER_URL = "https://melio-ai-new.josiaskangudia.workers.dev";
+    const MAX_FILE_CHARS = 12000;
 
     const chatEl = document.getElementById("chat");
     const welcomeEl = document.getElementById("welcome");
     const form = document.getElementById("form");
     const input = document.getElementById("input");
     const micBtn = document.getElementById("micBtn");
+    const cameraBtn = document.getElementById("cameraBtn");
+    const photoBtn = document.getElementById("photoBtn");
+    const fileBtn = document.getElementById("fileBtn");
+    const cameraInput = document.getElementById("cameraInput");
+    const photoInput = document.getElementById("photoInput");
+    const fileInput = document.getElementById("fileInput");
+    const attachmentPreview = document.getElementById("attachmentPreview");
+    const attachmentInfo = document.getElementById("attachmentInfo");
+    const removeAttachmentBtn = document.getElementById("removeAttachment");
     const clockEl = document.getElementById("clock");
+
+    let pendingAttachment = null;
 
     const settings = JSON.parse(localStorage.getItem("melio_settings") || "{}");
     const langSelect = document.getElementById("langSelect");
@@ -280,6 +326,7 @@
 
     document.getElementById("clearChat").onclick = () => {
       history = [];
+      clearPendingAttachment();
       chatEl.innerHTML = "";
       chatEl.appendChild(welcomeEl);
       welcomeEl.style.display = "block";
@@ -288,6 +335,79 @@
 
     document.querySelectorAll(".chip[data-q]").forEach((btn) => {
       btn.addEventListener("click", () => sendMessage(btn.dataset.q));
+    });
+
+    function clearPendingAttachment() {
+      pendingAttachment = null;
+      cameraInput.value = "";
+      photoInput.value = "";
+      fileInput.value = "";
+      attachmentInfo.innerHTML = "";
+      attachmentPreview.classList.remove("active");
+    }
+
+    removeAttachmentBtn.addEventListener("click", clearPendingAttachment);
+
+    function renderAttachmentPreview() {
+      if (!pendingAttachment) {
+        attachmentPreview.classList.remove("active");
+        return;
+      }
+      attachmentInfo.innerHTML = "";
+      if (pendingAttachment.kind === "image") {
+        const img = document.createElement("img");
+        img.src = pendingAttachment.dataUrl;
+        img.alt = pendingAttachment.name;
+        const span = document.createElement("span");
+        span.className = "attachment-name";
+        span.textContent = "🖼️ " + pendingAttachment.name;
+        attachmentInfo.append(img, span);
+      } else {
+        const span = document.createElement("span");
+        span.className = "attachment-name";
+        span.textContent = "📎 " + pendingAttachment.name;
+        attachmentInfo.appendChild(span);
+      }
+      attachmentPreview.classList.add("active");
+    }
+
+    cameraBtn.addEventListener("click", () => cameraInput.click());
+    photoBtn.addEventListener("click", () => photoInput.click());
+    fileBtn.addEventListener("click", () => fileInput.click());
+
+    function handleImageFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        pendingAttachment = {
+          kind: "image",
+          name: file.name || "photo.jpg",
+          mimeType: file.type || "image/jpeg",
+          dataUrl: reader.result
+        };
+        renderAttachmentPreview();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    cameraInput.addEventListener("change", (e) => handleImageFile(e.target.files[0]));
+    photoInput.addEventListener("change", (e) => handleImageFile(e.target.files[0]));
+
+    fileInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const content = String(reader.result || "").slice(0, MAX_FILE_CHARS);
+        pendingAttachment = {
+          kind: "file",
+          name: file.name,
+          mimeType: file.type || "text/plain",
+          content
+        };
+        renderAttachmentPreview();
+      };
+      reader.readAsText(file);
     });
 
     function escapeHtml(str) {
@@ -451,13 +571,31 @@
       micBtn.title = "Reconnaissance vocale non supportée par ce navigateur";
     }
 
-    function addMessage(text, sender, suggestions = []) {
+    function addMessage(text, sender, suggestions = [], attachment = null) {
       welcomeEl.style.display = "none";
       const div = document.createElement("div");
       div.className = `msg ${sender}`;
 
       if (sender === "user") {
-        div.textContent = text;
+        if (text) {
+          const t = document.createElement("div");
+          t.textContent = text;
+          div.appendChild(t);
+        }
+        if (attachment?.kind === "image" && attachment.dataUrl) {
+          const mediaBox = document.createElement("div");
+          mediaBox.className = "msg-media";
+          const img = document.createElement("img");
+          img.src = attachment.dataUrl;
+          img.alt = attachment.name || "Photo";
+          mediaBox.appendChild(img);
+          div.appendChild(mediaBox);
+        } else if (attachment?.kind === "file") {
+          const badge = document.createElement("div");
+          badge.className = "file-badge";
+          badge.textContent = "📎 " + attachment.name;
+          div.appendChild(badge);
+        }
       } else {
         const body = document.createElement("div");
         body.className = "msg-body";
@@ -508,26 +646,52 @@
 
     async function sendMessage(text) {
       const clean = text.trim();
-      if (!clean) return;
+      const currentAttachment = pendingAttachment;
+
+      if (!clean && !currentAttachment) return;
+
       input.value = "";
-      addMessage(clean, "user");
+      clearPendingAttachment();
+
+      const promptToSend =
+        clean ||
+        (currentAttachment.kind === "image"
+          ? "Analyse cette photo et explique ce qu'elle montre de façon détaillée."
+          : `Analyse le fichier "${currentAttachment.name}" et explique son contenu.`);
+
+      addMessage(clean, "user", [], currentAttachment);
       const loading = addMessage("MELIO réfléchit...", "bot");
 
       const { date, heure, fuseau } = getNowInfo();
+
+      const payload = {
+        message: promptToSend,
+        language: langSelect.value,
+        detailMode: detailSelect.value,
+        date,
+        heure,
+        fuseau,
+        history
+      };
+
+      if (currentAttachment?.kind === "image") {
+        payload.image = {
+          name: currentAttachment.name,
+          mimeType: currentAttachment.mimeType,
+          dataUrl: currentAttachment.dataUrl
+        };
+      } else if (currentAttachment?.kind === "file") {
+        payload.file = {
+          name: currentAttachment.name,
+          content: currentAttachment.content
+        };
+      }
 
       try {
         const res = await fetch(WORKER_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            message: clean,
-            language: langSelect.value,
-            detailMode: detailSelect.value,
-            date,
-            heure,
-            fuseau,
-            history
-          })
+          body: JSON.stringify(payload)
         });
 
         const rawText = await res.text();
@@ -548,7 +712,7 @@
         const reply = data.response || "Aucune réponse reçue.";
         addMessage(reply, "bot", data.suggestions || []);
 
-        history.push({ role: "user", content: clean });
+        history.push({ role: "user", content: promptToSend });
         history.push({ role: "assistant", content: reply });
 
         if (autoVoice.checked) speakText(reply);
@@ -565,4 +729,3 @@
   </script>
 </body>
 </html>
-
