@@ -86,7 +86,7 @@
     }
     .credit { text-align: center; font-size: 0.75rem; color: var(--muted); margin-top: 8px; }
 
-    /* Modal Paramètres */
+    /* Fenêtre des paramètres */
     .modal-bg {
       position: fixed; inset: 0; background: rgba(0,0,0,0.6);
       display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
@@ -193,8 +193,7 @@
   </div>
 
   <script>
-    // Remplace cette URL par l'URL exacte de ton Cloudflare Worker
-    const WORKER_URL = "https://TON-WORKER.workers.dev";
+    const WORKER_URL = "https://melio-ai-new.josiaskangudia.workers.dev";
 
     const chatEl = document.getElementById("chat");
     const welcomeEl = document.getElementById("welcome");
@@ -389,7 +388,7 @@
         if (autoVoice.checked) speakText(reply);
       } catch (err) {
         loading.remove();
-        addMessage("Impossible de contacter le serveur MELIO. Vérifie l'URL du Worker.", "bot");
+        addMessage("Impossible de contacter le serveur MELIO (" + (err?.message || "erreur réseau") + ").", "bot");
       }
     }
 
