@@ -9,6 +9,7 @@
       --bg: #0f172a;
       --surface: #1e293b;
       --surface-2: #334155;
+      --code-bg: #0b1120;
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
@@ -19,6 +20,7 @@
       --bg: #f1f5f9;
       --surface: #ffffff;
       --surface-2: #e2e8f0;
+      --code-bg: #0f172a;
       --text: #0f172a;
       --muted: #475569;
       --accent: #0284c7;
@@ -67,13 +69,32 @@
     }
     .chip:hover { border-color: var(--accent); color: var(--accent); }
 
-    .msg { max-width: 85%; padding: 12px 15px; border-radius: 14px; line-height: 1.5; white-space: pre-wrap; }
-    .msg.user { align-self: flex-end; background: var(--accent-2); color: #fff; }
+    .msg { max-width: 88%; padding: 14px 16px; border-radius: 14px; line-height: 1.6; word-wrap: break-word; }
+    .msg.user { align-self: flex-end; background: var(--accent-2); color: #fff; white-space: pre-wrap; }
     .msg.bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); }
-    .msg-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+
+    .msg-body h2, .msg-body h3, .msg-body h4 { margin: 12px 0 6px; line-height: 1.3; }
+    .msg-body h2:first-child, .msg-body h3:first-child, .msg-body p:first-child { margin-top: 0; }
+    .msg-body p { margin: 6px 0; }
+    .msg-body ul, .msg-body ol { margin: 6px 0 10px 22px; }
+    .msg-body li { margin: 4px 0; }
+    .msg-body code.inline-code {
+      background: var(--surface-2); padding: 2px 6px; border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em;
+    }
+    .code-block {
+      margin: 10px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: var(--code-bg); color: #f8fafc;
+    }
+    .code-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 6px 12px; background: rgba(255,255,255,0.06); font-size: 0.78rem; color: #cbd5e1;
+    }
+    .code-header button { padding: 3px 8px; font-size: 0.75rem; background: rgba(255,255,255,0.12); border: none; color: #fff; }
+    .code-block pre { padding: 12px; overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.86rem; line-height: 1.45; }
+
+    .msg-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
     .msg-actions button { padding: 4px 10px; font-size: 0.78rem; }
 
-    .suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-self: flex-start; max-width: 90%; }
+    .suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-self: flex-start; max-width: 90%; }
 
     footer {
       background: var(--surface); border-top: 1px solid var(--border);
@@ -193,8 +214,7 @@
   </div>
 
   <script>
-    // Vérifie et remplace cette URL par l'adresse exacte et unique de ton Worker
-    const WORKER_URL = "https://melio-ai-new.josiaskangudia.workers.dev";
+    const WORKER_URL = "[https://melio-ai-new.josiaskangudia.workers.dev](https://melio-ai-new.josiaskangudia.workers.dev)";
 
     const chatEl = document.getElementById("chat");
     const welcomeEl = document.getElementById("welcome");
@@ -203,7 +223,6 @@
     const micBtn = document.getElementById("micBtn");
     const clockEl = document.getElementById("clock");
 
-    // Paramètres sauvegardés dans localStorage
     const settings = JSON.parse(localStorage.getItem("melio_settings") || "{}");
     const langSelect = document.getElementById("langSelect");
     const detailSelect = document.getElementById("detailSelect");
@@ -238,7 +257,6 @@
       });
     });
 
-    // Horloge en direct
     function getNowInfo() {
       const now = new Date();
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -253,7 +271,6 @@
     updateClock();
     setInterval(updateClock, 1000);
 
-    // Ouverture / fermeture des paramètres
     const modal = document.getElementById("settingsModal");
     document.getElementById("openSettings").onclick = () => modal.classList.add("open");
     document.getElementById("closeSettings").onclick = () => modal.classList.remove("open");
@@ -269,22 +286,149 @@
       modal.classList.remove("open");
     };
 
-    // Propositions initiales
     document.querySelectorAll(".chip[data-q]").forEach((btn) => {
       btn.addEventListener("click", () => sendMessage(btn.dataset.q));
     });
 
-    // Synthèse vocale (lecture des réponses)
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatInline(text) {
+      let out = escapeHtml(text);
+      out = out.replace(/`([^`\n]+)`/g, '<code class="inline-code">$1</code>');
+      out = out.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+      out = out.replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
+      return out;
+    }
+
+    function renderMarkdownInto(container, markdownText) {
+      container.innerHTML = "";
+      const codeBlocks = [];
+      const placeholderPrefix = "MELIOCODEBLOCKPLACEHOLDER";
+
+      const withPlaceholders = markdownText.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+        const idx = codeBlocks.length;
+        codeBlocks.push({ lang: lang || "code", code: code.replace(/\n$/, "") });
+        return `\n${placeholderPrefix}${idx}\n`;
+      });
+
+      const lines = withPlaceholders.split("\n");
+      let i = 0;
+
+      while (i < lines.length) {
+        const line = lines[i].trimEnd();
+
+        if (!line.trim()) {
+          i++;
+          continue;
+        }
+
+        const blockMatch = line.trim().match(new RegExp(`^${placeholderPrefix}(\\d+)$`));
+        if (blockMatch) {
+          const item = codeBlocks[Number(blockMatch[1])];
+          const wrap = document.createElement("div");
+          wrap.className = "code-block";
+
+          const header = document.createElement("div");
+          header.className = "code-header";
+
+          const langSpan = document.createElement("span");
+          langSpan.textContent = item.lang;
+
+          const copyCodeBtn = document.createElement("button");
+          copyCodeBtn.type = "button";
+          copyCodeBtn.textContent = "Copier";
+          copyCodeBtn.onclick = () => navigator.clipboard && navigator.clipboard.writeText(item.code);
+
+          header.append(langSpan, copyCodeBtn);
+
+          const pre = document.createElement("pre");
+          pre.textContent = item.code;
+
+          wrap.append(header, pre);
+          container.appendChild(wrap);
+          i++;
+          continue;
+        }
+
+        const headingMatch = line.match(/^(#{1,4})\s+(.*)$/);
+        if (headingMatch) {
+          const level = Math.min(4, headingMatch[1].length + 1);
+          const h = document.createElement(`h${level}`);
+          h.innerHTML = formatInline(headingMatch[2]);
+          container.appendChild(h);
+          i++;
+          continue;
+        }
+
+        if (/^\s*[-*•]\s+/.test(line)) {
+          const ul = document.createElement("ul");
+          while (i < lines.length && /^\s*[-*•]\s+/.test(lines[i])) {
+            const li = document.createElement("li");
+            li.innerHTML = formatInline(lines[i].replace(/^\s*[-*•]\s+/, ""));
+            ul.appendChild(li);
+            i++;
+          }
+          container.appendChild(ul);
+          continue;
+        }
+
+        if (/^\s*\d+[.)]\s+/.test(line)) {
+          const ol = document.createElement("ol");
+          while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) {
+            const li = document.createElement("li");
+            li.innerHTML = formatInline(lines[i].replace(/^\s*\d+[.)]\s+/, ""));
+            ol.appendChild(li);
+            i++;
+          }
+          container.appendChild(ol);
+          continue;
+        }
+
+        const paraLines = [];
+        while (
+          i < lines.length &&
+          lines[i].trim() &&
+          !/^(#{1,4})\s+/.test(lines[i].trimEnd()) &&
+          !/^\s*[-*•]\s+/.test(lines[i]) &&
+          !/^\s*\d+[.)]\s+/.test(lines[i]) &&
+          !lines[i].trim().startsWith(placeholderPrefix)
+        ) {
+          paraLines.push(lines[i].trimEnd());
+          i++;
+        }
+
+        if (paraLines.length > 0) {
+          const p = document.createElement("p");
+          p.innerHTML = paraLines.map(formatInline).join("<br>");
+          container.appendChild(p);
+        }
+      }
+    }
+
+    function cleanTextForSpeech(text) {
+      return text
+        .replace(/```[\s\S]*?```/g, " bloc de code ")
+        .replace(/`([^`\n]+)`/g, "$1")
+        .replace(/^#{1,4}\s+/gm, "")
+        .replace(/\*\*([^*]+)\*\*/g, "$1")
+        .replace(/\*([^*]+)\*/g, "$1");
+    }
+
     function speakText(text) {
       if (!("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
+      const utter = new SpeechSynthesisUtterance(cleanTextForSpeech(text));
       utter.lang = langSelect.value;
       utter.rate = Number(voiceRate.value);
       window.speechSynthesis.speak(utter);
     }
 
-    // Reconnaissance vocale (micro)
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognition) {
       const recognition = new SpeechRecognition();
@@ -311,21 +455,34 @@
       welcomeEl.style.display = "none";
       const div = document.createElement("div");
       div.className = `msg ${sender}`;
-      div.textContent = text;
 
-      if (sender === "bot") {
+      if (sender === "user") {
+        div.textContent = text;
+      } else {
+        const body = document.createElement("div");
+        body.className = "msg-body";
+        renderMarkdownInto(body, text);
+        div.appendChild(body);
+
         const actions = document.createElement("div");
         actions.className = "msg-actions";
 
         const listenBtn = document.createElement("button");
+        listenBtn.type = "button";
         listenBtn.textContent = "🔊 Écouter";
         listenBtn.onclick = () => speakText(text);
 
         const stopBtn = document.createElement("button");
+        stopBtn.type = "button";
         stopBtn.textContent = "⏹ Stop";
         stopBtn.onclick = () => window.speechSynthesis && window.speechSynthesis.cancel();
 
-        actions.append(listenBtn, stopBtn);
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.textContent = "📋 Copier";
+        copyBtn.onclick = () => navigator.clipboard && navigator.clipboard.writeText(text);
+
+        actions.append(listenBtn, stopBtn, copyBtn);
         div.appendChild(actions);
       }
 
@@ -336,6 +493,7 @@
         sugBox.className = "suggestions";
         suggestions.forEach((s) => {
           const btn = document.createElement("button");
+          btn.type = "button";
           btn.className = "chip";
           btn.textContent = "💡 " + s;
           btn.onclick = () => sendMessage(s);
