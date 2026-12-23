@@ -58,7 +58,7 @@
     .dropdown-menu {
       display: none; position: absolute; top: 58px; left: 16px;
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: 14px; padding: 10px; min-width: 260px; max-width: 90vw;
+      border-radius: 14px; padding: 10px; min-width: 270px; max-width: 92vw;
       box-shadow: 0 10px 25px rgba(0,0,0,0.12); z-index: 40;
       flex-direction: column; gap: 6px;
     }
@@ -72,23 +72,15 @@
       border-top: 1px solid var(--border); padding-top: 8px; margin-top: 2px;
       display: flex; flex-direction: column; gap: 4px;
     }
-    .history-label {
-      font-size: 0.74rem; color: var(--muted); padding: 0 6px; font-weight: 600;
-    }
-    .history-list {
-      max-height: 190px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;
-    }
+    .history-label { font-size: 0.74rem; color: var(--muted); padding: 0 6px; font-weight: 600; }
+    .history-list { max-height: 160px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
     .history-row {
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
       padding: 7px 10px; border-radius: 9px; background: var(--bg);
       border: 1px solid var(--border); font-size: 0.84rem; cursor: pointer;
     }
-    .history-row.active {
-      border-color: var(--accent-2); font-weight: 600;
-    }
-    .history-title {
-      flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    }
+    .history-row.active { border-color: var(--accent-2); font-weight: 600; }
+    .history-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .history-del {
       background: transparent; border: none; color: var(--muted);
       cursor: pointer; padding: 2px 5px; font-size: 0.8rem; border-radius: 6px;
@@ -224,20 +216,29 @@
     .modal-bg.open { display: flex; }
     .modal {
       background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
-      padding: 20px; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 14px;
+      padding: 20px; width: 100%; max-width: 440px; max-height: 88vh; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 14px;
     }
     .field { display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; }
-    .field select, .field input[type="range"] {
+    .field select, .field input[type="text"], .field input[type="range"] {
       padding: 8px; border-radius: 8px; border: 1px solid var(--border);
       background: var(--bg); color: var(--text);
     }
-    .row { display: flex; justify-content: space-between; align-items: center; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .media-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .media-choice-btn {
       padding: 12px 8px; border-radius: 12px; border: 1px solid var(--border);
       background: var(--bg); color: var(--text); cursor: pointer;
       display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 0.85rem;
     }
+    .project-form { display: flex; gap: 8px; }
+    .project-form input { flex: 1; }
+    .project-list { display: flex; flex-direction: column; gap: 8px; }
+    .project-item {
+      padding: 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); display: flex; flex-direction: column; gap: 8px;
+    }
+    .project-actions { display: flex; gap: 6px; flex-wrap: wrap; }
   </style>
 </head>
 <body>
@@ -250,13 +251,15 @@
     </button>
 
     <div class="header-actions">
+      <button type="button" class="icon-circle" id="openProjectsBtn" title="Projets à réaliser">📌</button>
       <button type="button" class="icon-circle" id="openSettings" title="Paramètres">⚙️</button>
       <button type="button" class="voice-mode-btn" id="voiceReadBtn" title="Lire la dernière réponse">🔊</button>
     </div>
 
     <div class="dropdown-menu" id="dropdownMenu">
       <button type="button" class="menu-item" id="newChatBtn">✨ Nouvelle discussion</button>
-      <button type="button" class="menu-item" id="menuSettingsBtn">⚙️ Paramètres</button>
+      <button type="button" class="menu-item" id="menuProjectsBtn">📌 Projets à réaliser</button>
+      <button type="button" class="menu-item" id="menuSettingsBtn">⚙️ Paramètres & Voix</button>
       <div class="history-section">
         <div class="history-label">Conversations enregistrées</div>
         <div class="history-list" id="historyList"></div>
@@ -332,6 +335,20 @@
     </div>
   </div>
 
+  <div class="modal-bg" id="projectsModal">
+    <div class="modal">
+      <div class="row">
+        <h3>📌 Projets à réaliser</h3>
+        <button type="button" class="small-btn" id="closeProjects">✕</button>
+      </div>
+      <form class="project-form" id="projectForm">
+        <input type="text" id="projectInput" placeholder="Nouveau projet (ex: montage LED, site web...)" />
+        <button type="submit" class="small-btn">Ajouter</button>
+      </form>
+      <div class="project-list" id="projectList"></div>
+    </div>
+  </div>
+
   <div class="modal-bg" id="settingsModal">
     <div class="modal">
       <div class="row">
@@ -374,8 +391,19 @@
       </div>
 
       <div class="field">
-        <label for="voiceRate">Vitesse de la voix : <span id="rateVal">1.0</span>x</label>
-        <input id="voiceRate" type="range" min="0.7" max="1.5" step="0.1" value="1" />
+        <label for="voiceSelect">Voix du navigateur</label>
+        <select id="voiceSelect"></select>
+        <button type="button" class="small-btn" id="presetCalmBtn">🎧 Style calme posé (type Ayanokoji)</button>
+      </div>
+
+      <div class="field">
+        <label for="voiceRate">Vitesse : <span id="rateVal">1.0</span>x</label>
+        <input id="voiceRate" type="range" min="0.7" max="1.4" step="0.05" value="1" />
+      </div>
+
+      <div class="field">
+        <label for="voicePitch">Hauteur de voix : <span id="pitchVal">1.0</span></label>
+        <input id="voicePitch" type="range" min="0.6" max="1.4" step="0.05" value="1" />
       </div>
 
       <div class="row">
@@ -390,7 +418,8 @@
   <script>
     const WORKER_URL = "https://melio-ai-new.josiaskangudia.workers.dev";
     const CONVERSATIONS_KEY = "melio_conversations_v1";
-    const MAX_FILE_CHARS = 12000;
+    const PROJECTS_KEY = "melio_projects_v1";
+    const MAX_FILE_CHARS = 8000;
     const MAX_IMAGE_WIDTH = 1024;
 
     const chatEl = document.getElementById("chat");
@@ -414,14 +443,18 @@
 
     let pendingAttachment = null;
     let lastBotReply = "";
+    let availableVoices = [];
 
     const settings = JSON.parse(localStorage.getItem("melio_settings") || "{}");
     const langSelect = document.getElementById("langSelect");
     const detailSelect = document.getElementById("detailSelect");
     const multiStyleToggle = document.getElementById("multiStyleToggle");
     const autoVoice = document.getElementById("autoVoice");
+    const voiceSelect = document.getElementById("voiceSelect");
     const voiceRate = document.getElementById("voiceRate");
     const rateVal = document.getElementById("rateVal");
+    const voicePitch = document.getElementById("voicePitch");
+    const pitchVal = document.getElementById("pitchVal");
     const themeToggle = document.getElementById("themeToggle");
 
     langSelect.value = settings.language || "fr";
@@ -429,7 +462,9 @@
     multiStyleToggle.checked = !!settings.multiStyle;
     autoVoice.checked = !!settings.autoVoice;
     voiceRate.value = settings.voiceRate || 1;
-    rateVal.textContent = Number(voiceRate.value).toFixed(1);
+    voicePitch.value = settings.voicePitch || 1;
+    rateVal.textContent = Number(voiceRate.value).toFixed(2);
+    pitchVal.textContent = Number(voicePitch.value).toFixed(2);
     themeToggle.checked = !!settings.darkTheme;
     if (themeToggle.checked) document.body.classList.add("dark");
 
@@ -439,19 +474,175 @@
         detailMode: detailSelect.value,
         multiStyle: multiStyleToggle.checked,
         autoVoice: autoVoice.checked,
+        voiceUri: voiceSelect.value || "",
         voiceRate: Number(voiceRate.value),
+        voicePitch: Number(voicePitch.value),
         darkTheme: themeToggle.checked
       }));
     }
 
-    [langSelect, detailSelect, multiStyleToggle, autoVoice, voiceRate, themeToggle].forEach((el) => {
+    function populateVoices() {
+      if (!("speechSynthesis" in window)) return;
+      availableVoices = window.speechSynthesis.getVoices() || [];
+      const currentUri = settings.voiceUri || voiceSelect.value;
+      voiceSelect.innerHTML = "";
+
+      const defaultOpt = document.createElement("option");
+      defaultOpt.value = "";
+      defaultOpt.textContent = "Voix par défaut du navigateur";
+      voiceSelect.appendChild(defaultOpt);
+
+      availableVoices.forEach((v) => {
+        const opt = document.createElement("option");
+        opt.value = v.voiceURI;
+        opt.textContent = `${v.name} (${v.lang})`;
+        voiceSelect.appendChild(opt);
+      });
+
+      if (currentUri && [...voiceSelect.options].some((o) => o.value === currentUri)) {
+        voiceSelect.value = currentUri;
+      }
+    }
+
+    if ("speechSynthesis" in window) {
+      populateVoices();
+      window.speechSynthesis.onvoiceschanged = populateVoices;
+    }
+
+    document.getElementById("presetCalmBtn").onclick = () => {
+      voiceRate.value = "0.9";
+      voicePitch.value = "0.75";
+      const calmVoice = availableVoices.find((v) =>
+        /male|homme|david|thomas|daniel|paul|claude|kenji|hiro|antoine/i.test(v.name)
+      );
+      if (calmVoice) voiceSelect.value = calmVoice.voiceURI;
+      rateVal.textContent = Number(voiceRate.value).toFixed(2);
+      pitchVal.textContent = Number(voicePitch.value).toFixed(2);
+      saveSettings();
+      speakText("Réglage calme et posé activé.");
+    };
+
+    [langSelect, detailSelect, multiStyleToggle, autoVoice, voiceSelect, voiceRate, voicePitch, themeToggle].forEach((el) => {
       el.addEventListener("change", () => {
-        rateVal.textContent = Number(voiceRate.value).toFixed(1);
+        rateVal.textContent = Number(voiceRate.value).toFixed(2);
+        pitchVal.textContent = Number(voicePitch.value).toFixed(2);
         document.body.classList.toggle("dark", themeToggle.checked);
         saveSettings();
       });
     });
 
+    // Projets à réaliser
+    let projects = [];
+    const projectsModal = document.getElementById("projectsModal");
+    const projectListEl = document.getElementById("projectList");
+    const projectInput = document.getElementById("projectInput");
+
+    function loadProjects() {
+      try {
+        const raw = localStorage.getItem(PROJECTS_KEY);
+        projects = raw ? JSON.parse(raw) : [];
+      } catch {
+        projects = [];
+      }
+    }
+
+    function saveProjects() {
+      try {
+        localStorage.setItem(PROJECTS_KEY, JSON.stringify(projects));
+      } catch {}
+    }
+
+    function renderProjects() {
+      projectListEl.innerHTML = "";
+      if (projects.length === 0) {
+        const empty = document.createElement("div");
+        empty.style.color = "var(--muted)";
+        empty.style.fontSize = "0.86rem";
+        empty.textContent = "Aucun projet enregistré pour l'instant.";
+        projectListEl.appendChild(empty);
+        return;
+      }
+
+      projects.forEach((p) => {
+        const card = document.createElement("div");
+        card.className = "project-item";
+
+        const top = document.createElement("div");
+        top.className = "row";
+        const title = document.createElement("strong");
+        title.textContent = p.title;
+        const status = document.createElement("span");
+        status.style.fontSize = "0.78rem";
+        status.style.color = "var(--muted)";
+        status.textContent = p.status;
+        top.append(title, status);
+
+        const actions = document.createElement("div");
+        actions.className = "project-actions";
+
+        const cycleBtn = document.createElement("button");
+        cycleBtn.type = "button";
+        cycleBtn.className = "small-btn";
+        cycleBtn.textContent = "Changer statut";
+        cycleBtn.onclick = () => {
+          const order = ["À faire", "En cours", "Terminé"];
+          p.status = order[(order.indexOf(p.status) + 1) % order.length];
+          saveProjects();
+          renderProjects();
+        };
+
+        const askBtn = document.createElement("button");
+        askBtn.type = "button";
+        askBtn.className = "small-btn";
+        askBtn.textContent = "Demander à MELIO";
+        askBtn.onclick = () => {
+          projectsModal.classList.remove("open");
+          sendMessage(`Aide-moi à réaliser ce projet étape par étape : ${p.title}`);
+        };
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "small-btn";
+        delBtn.textContent = "✕";
+        delBtn.onclick = () => {
+          projects = projects.filter((item) => item.id !== p.id);
+          saveProjects();
+          renderProjects();
+        };
+
+        actions.append(cycleBtn, askBtn, delBtn);
+        card.append(top, actions);
+        projectListEl.appendChild(card);
+      });
+    }
+
+    document.getElementById("projectForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = projectInput.value.trim();
+      if (!val) return;
+      projects.unshift({
+        id: "proj_" + Date.now(),
+        title: val,
+        status: "À faire"
+      });
+      projectInput.value = "";
+      saveProjects();
+      renderProjects();
+    });
+
+    document.getElementById("openProjectsBtn").onclick = () => {
+      renderProjects();
+      projectsModal.classList.add("open");
+    };
+    document.getElementById("menuProjectsBtn").onclick = () => {
+      dropdownMenu.classList.remove("open");
+      renderProjects();
+      projectsModal.classList.add("open");
+    };
+    document.getElementById("closeProjects").onclick = () => projectsModal.classList.remove("open");
+    projectsModal.onclick = (e) => { if (e.target === projectsModal) projectsModal.classList.remove("open"); };
+
+    // Conversations
     function createEmptyConversation(title = "Nouvelle discussion") {
       return {
         id: "conv_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
@@ -467,9 +658,7 @@
     function saveConversations() {
       try {
         localStorage.setItem(CONVERSATIONS_KEY, JSON.stringify(conversations));
-      } catch (err) {
-        console.warn("Impossible d'enregistrer les conversations :", err);
-      }
+      } catch {}
     }
 
     function loadConversations() {
@@ -479,7 +668,6 @@
       } catch {
         conversations = [];
       }
-
       if (!Array.isArray(conversations) || conversations.length === 0) {
         const first = createEmptyConversation("Nouvelle discussion");
         conversations = [first];
@@ -497,7 +685,6 @@
     function renderHistoryList() {
       if (!historyListEl) return;
       historyListEl.innerHTML = "";
-
       conversations.forEach((conv) => {
         const row = document.createElement("div");
         row.className = "history-row" + (conv.id === currentConversationId ? " active" : "");
@@ -514,7 +701,6 @@
         delBtn.type = "button";
         delBtn.className = "history-del";
         delBtn.textContent = "✕";
-        delBtn.title = "Supprimer";
         delBtn.onclick = (e) => {
           e.stopPropagation();
           deleteConversationById(conv.id);
@@ -595,18 +781,13 @@
     function appendEntryToCurrentConversation(entry) {
       const conv = getCurrentConversation();
       if (!conv) return;
-
       conv.entries.push(entry);
       if (entry.sender === "user" && conv.title === "Nouvelle discussion") {
         const label = (entry.text || entry.attachmentMeta?.name || "Discussion").trim();
         conv.title = label.slice(0, 38) + (label.length > 38 ? "…" : "");
       }
       conv.updatedAt = new Date().toISOString();
-
-      conversations = [
-        conv,
-        ...conversations.filter((c) => c.id !== conv.id)
-      ];
+      conversations = [conv, ...conversations.filter((c) => c.id !== conv.id)];
       saveConversations();
       renderHistoryList();
     }
@@ -616,10 +797,10 @@
       if (!conv || !Array.isArray(conv.entries)) return [];
       return conv.entries
         .filter((e) => e && (e.sender === "user" || e.sender === "bot") && typeof e.apiContent === "string" && e.apiContent.trim())
-        .slice(-8)
+        .slice(-4)
         .map((e) => ({
           role: e.sender === "user" ? "user" : "assistant",
-          content: e.apiContent.trim().slice(0, 3000)
+          content: e.apiContent.trim().slice(0, 1200)
         }));
     }
 
@@ -653,9 +834,13 @@
     };
 
     const settingsModal = document.getElementById("settingsModal");
-    document.getElementById("openSettings").onclick = () => settingsModal.classList.add("open");
+    document.getElementById("openSettings").onclick = () => {
+      populateVoices();
+      settingsModal.classList.add("open");
+    };
     document.getElementById("menuSettingsBtn").onclick = () => {
       dropdownMenu.classList.remove("open");
+      populateVoices();
       settingsModal.classList.add("open");
     };
     document.getElementById("closeSettings").onclick = () => settingsModal.classList.remove("open");
@@ -716,7 +901,7 @@
       attachmentPreview.classList.add("active");
     }
 
-    function compressImageDataUrl(rawDataUrl, maxWidth = MAX_IMAGE_WIDTH, quality = 0.82) {
+    function compressImageDataUrl(rawDataUrl, maxWidth = MAX_IMAGE_WIDTH, quality = 0.8) {
       return new Promise((resolve) => {
         const img = new Image();
         img.onload = () => {
@@ -807,11 +992,7 @@
 
       while (i < lines.length) {
         const line = lines[i].trimEnd();
-
-        if (!line.trim()) {
-          i++;
-          continue;
-        }
+        if (!line.trim()) { i++; continue; }
 
         const blockMatch = line.trim().match(new RegExp(`^${placeholderPrefix}(\\d+)$`));
         if (blockMatch) {
@@ -821,15 +1002,12 @@
 
           const header = document.createElement("div");
           header.className = "code-header";
-
           const langSpan = document.createElement("span");
           langSpan.textContent = item.lang;
-
           const copyCodeBtn = document.createElement("button");
           copyCodeBtn.type = "button";
           copyCodeBtn.textContent = "Copier";
           copyCodeBtn.onclick = () => navigator.clipboard && navigator.clipboard.writeText(item.code);
-
           header.append(langSpan, copyCodeBtn);
 
           const pre = document.createElement("pre");
@@ -909,30 +1087,31 @@
       if (!("speechSynthesis" in window) || !text) return;
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(cleanTextForSpeech(text));
-      utter.lang = langSelect.value;
+      const chosen = availableVoices.find((v) => v.voiceURI === voiceSelect.value);
+      if (chosen) {
+        utter.voice = chosen;
+        utter.lang = chosen.lang;
+      } else {
+        utter.lang = langSelect.value;
+      }
       utter.rate = Number(voiceRate.value);
+      utter.pitch = Number(voicePitch.value);
       window.speechSynthesis.speak(utter);
     }
 
     voiceReadBtn.onclick = () => {
-      if (lastBotReply) {
-        speakText(lastBotReply);
-      } else {
-        speakText("Bonjour, je suis MELIO, créé par Josias Mukendi.");
-      }
+      speakText(lastBotReply || "Bonjour, je suis MELIO, créé par Josias Mukendi.");
     };
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognition) {
       const recognition = new SpeechRecognition();
       recognition.interimResults = false;
-
       micBtn.addEventListener("click", () => {
         recognition.lang = langSelect.value;
         micBtn.classList.add("listening");
         recognition.start();
       });
-
       recognition.onresult = (event) => {
         input.value = event.results[0][0].transcript;
         micBtn.classList.remove("listening");
@@ -941,7 +1120,6 @@
       recognition.onend = () => micBtn.classList.remove("listening");
     } else {
       micBtn.disabled = true;
-      micBtn.title = "Reconnaissance vocale non supportée par ce navigateur";
     }
 
     function isSafeImageSrc(src) {
@@ -1020,9 +1198,7 @@
           actions.appendChild(dlLink);
         }
 
-        if (actions.children.length > 0) {
-          div.appendChild(actions);
-        }
+        if (actions.children.length > 0) div.appendChild(actions);
       }
 
       chatEl.appendChild(div);
@@ -1041,16 +1217,13 @@
         chatEl.appendChild(sugBox);
       }
 
-      if (shouldScroll) {
-        chatEl.scrollTop = chatEl.scrollHeight;
-      }
+      if (shouldScroll) chatEl.scrollTop = chatEl.scrollHeight;
       return div;
     }
 
     async function sendMessage(text) {
       const clean = text.trim();
       const currentAttachment = pendingAttachment;
-
       if (!clean && !currentAttachment) return;
 
       input.value = "";
@@ -1059,11 +1232,10 @@
       const promptToSend =
         clean ||
         (currentAttachment.kind === "image"
-          ? "Analyse cette photo et explique ce qu'elle montre de façon détaillée."
+          ? "Décris d'abord les détails visibles (tenue, accessoires, coiffure, décor, style), puis indique l'identification probable et ton niveau de certitude."
           : `Analyse le fichier "${currentAttachment.name}" et explique son contenu.`);
 
       const historySnapshot = getModelHistory();
-
       const attachmentMeta = currentAttachment
         ? currentAttachment.kind === "file"
           ? { kind: "file", name: currentAttachment.name }
@@ -1079,7 +1251,6 @@
       });
 
       const loading = addMessage("MELIO réfléchit...", "bot");
-
       const { date, heure, fuseau } = getNowInfo();
 
       const payload = {
@@ -1118,7 +1289,7 @@
         try {
           data = JSON.parse(rawText);
         } catch {
-          throw new Error(`URL=${res.url} | HTTP=${res.status} | Début=${rawText.slice(0, 80)}`);
+          throw new Error(`HTTP=${res.status}`);
         }
 
         loading.remove();
@@ -1145,7 +1316,7 @@
         if (autoVoice.checked && reply) speakText(reply);
       } catch (err) {
         loading.remove();
-        addMessage("Impossible de contacter le serveur MELIO (" + (err?.message || "erreur réseau") + ").", "bot");
+        addMessage("Impossible de contacter MELIO (" + (err?.message || "erreur réseau") + ").", "bot");
       }
     }
 
@@ -1154,6 +1325,7 @@
       sendMessage(input.value);
     });
 
+    loadProjects();
     loadConversations();
     renderHistoryList();
     renderConversationView();
